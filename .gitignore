@@ -1,0 +1,86 @@
+# ----------------------------------------------------------------------
+# External Tenstorrent repos cloned locally as reference, not part of this project.
+# ----------------------------------------------------------------------
+tt-metal/
+tt-smi/
+tt-burnin/
+
+# ----------------------------------------------------------------------
+# Python
+# ----------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Packaging / build artifacts
+*.egg-info/
+*.egg
+build/
+dist/
+wheels/
+pip-wheel-metadata/
+MANIFEST
+
+# Test / lint caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyre/
+.pytype/
+.hypothesis/
+.tox/
+.nox/
+
+# Coverage
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+*.cover
+*.log
+
+# Type checker
+.dmypy.json
+dmypy.json
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ----------------------------------------------------------------------
+# Virtualenvs
+# ----------------------------------------------------------------------
+venv/
+.venv/
+env/
+.env
+ENV/
+env.bak/
+venv.bak/
+
+# ----------------------------------------------------------------------
+# OMC framework directory (local tooling state, not project artifacts).
+# ----------------------------------------------------------------------
+.omc/
+
+# ----------------------------------------------------------------------
+# Editors & IDEs
+# ----------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+*~
+*.bak
+.project
+.settings/
+
+# ----------------------------------------------------------------------
+# OS
+# ----------------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

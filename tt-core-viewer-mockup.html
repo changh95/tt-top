@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tt-core-viewer — CLI frontend design MVP</title>
+<style>
+  body { font-family: ui-sans-serif, system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #e6edf3; background: #0a0d12; line-height: 1.55; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; border-top: 1px solid #2a323d; padding-top: 1rem; }
+  .num { display: inline-block; background: #58a6ff; color: #0a0d12; border-radius: 4px; padding: 0 .35rem; margin-right: .4rem; font-weight: 600; }
+  .meta { color: #7d8590; font-size: .85rem; font-family: ui-monospace, monospace; }
+  p { color: #b8c2cd; }
+  footer { color: #7d8590; font-size: .8rem; margin-top: 3rem; border-top: 1px solid #2a323d; padding-top: 1rem; }
+</style>
+</head>
+<body>
+
+<h1>tt-core-viewer — CLI frontend design MVP</h1>
+<p>This is the MVP design. Scoped to ship a polished core experience first: views 1, 2, 3, and 5 are in-scope; view 4 (cell-focus sidebar) is explicitly post-MVP and shown here so the architecture doesn't paint it into a corner. See <code>tt-core-viewer-design.md</code> §0 for scope details and success criteria.</p>
+<p>A btop-inspired, Claude-code-minimal redesign of the Tensix core grid viewer. Targets the four design areas called out in <code>CLAUDE.md</code>: multi-chip tiling at extreme counts, the terminal-too-small gate, the per-chip telemetry header, and a post-MVP cell-focus sidebar. Dark chrome, rounded panels, sparkline-backed metrics, 2-char cells with a 7-step gradient, and a bottom status bar with fixed keybindings.</p>
+
+<h2><span class="num">1</span>Main view — DUAL_P300, full mode, 10 Hz</h2>
+<p>The verified production scenario. Slim top bar anchors app identity + topology + mode. Four per-chip panels tile horizontally (one per physical Tensix die). Each panel has a 4-line telemetry header — redesigned from the current dense single line into label · value · sparkline rows — followed by the Tensix grid with column/row rulers. The gap between grid cols 7 and 10 visually communicates the non-Tensix band in Blackhole's NoC.</p>
+<p class="meta">ttuser@bh-dev-01 · 210×40</p>
+
+<h2><span class="num">2</span>Terminal-too-small gate (btop-style)</h2>
+<p>Instead of the current stoic "too small" message, the gate is actionable: it shows required vs current dims, the specific shortfall, and concrete ways forward (resize, reduce chips, switch to 1-char cells, open a tmux session). Stays centered, uses rounded box with muted chrome, and animates the shortfall value when the user resizes toward the threshold (colors go red → yellow → green → auto-render).</p>
+<p class="meta">ttuser@bh-dev-01 · 120×28 (needs 210×32)</p>
+
+<h2><span class="num">3</span>Live mode — full legend, BUSY_SKIPPED &amp; HARVESTED surfaced</h2>
+<p>A single chip at 2× zoom to show the legend strip and all cell states at once: idle → hot gradient, magenta BUSY_SKIPPED for cores we cannot verify idle (Principle 1 safety invariant), and dim-strike for HARVESTED. The bottom status bar calls out the safety policy so users understand why some cells are magenta, not just what they mean.</p>
+<p class="meta">ttuser@bh-dev-01 · live mode · strict safety</p>
+
+<h2><span class="num">4</span>Cell-focus sidebar — post-MVP preview</h2>
+<p>Post-MVP. Pressing <code>Space</code> on a cell pins a right-hand sidebar with per-core detail: status, current metric, time since last transition, a 30-second sparkline, and the 3×3 neighbor average. Arrow keys move the focus box. Keeps the grid full-size on the left so context isn't lost. Shown here so the MVP's architecture leaves room for it; not part of the MVP release.</p>
+<p class="meta">ttuser@bh-dev-01 · focus · chip 0 · (6, 3)</p>
+
+<h2><span class="num">5</span>8×p150a at extreme chip count — compact mode</h2>
+<p>At 8 chips the default 2-char cells overflow all but ultrawides. The design degrades gracefully: 1-char cells, header compresses to one line per chip, sparklines drop, row labels hide on odd rows. A dismissable hint at top suggests tmux detach + full-screen or switching modes. Chips group visually into 2 rows of 4 when width is still insufficient, with a subtle separator between rows.</p>
+<p class="meta">ttuser@bh-dev-01 · 290×42 · 8×p150a compact</p>
+
+<footer>tt-core-viewer CLI design · mockup only (Textual + Rich implementation notes live in tt-core-viewer-design.md) · renders correctly in any monospace-enabled viewer</footer>
+
+</body>
+</html>

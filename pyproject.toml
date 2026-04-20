@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tt-core-viewer"
+version = "0.1.0"
+description = "Live per-core Tensix utilization viewer for Tenstorrent devices"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Tenstorrent Core Viewer Contributors" }]
+dependencies = [
+    "textual>=0.59.0",
+    "rich>=13.7.0",
+    "pyluwen~=0.8.0",
+]
+
+[project.optional-dependencies]
+# `tt-umd` is a fallback detection path; pyluwen alone is sufficient for the
+# primary pyluwen-first path. Installing it enables the tt_umd-based fallback.
+hardware = ["tt-umd==0.9.4"]
+# `ttnn` (tt-metal) is required only for `--mode profiler`; it is NOT pip-redistributable
+# and must be installed separately by the user. It is lazy-imported at runtime.
+profiler = []
+dev = [
+    "pytest>=7.0",
+    "pytest-mock>=3.10",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+tt-core-viewer = "tt_core_viewer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tt_core_viewer*"]
+
+[tool.setuptools.package-data]
+tt_core_viewer = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # line too long (handled by formatter)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
