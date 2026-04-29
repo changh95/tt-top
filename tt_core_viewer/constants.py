@@ -30,6 +30,27 @@ PERF_CNT_OFFSETS: dict[str, int] = {
 # FPU counter selector for FPU-or-SFPU instruction count.
 FPU_OR_SFPU_INSTRN_COUNTER_SEL: int = 257
 
+# Tensix soft-reset register absolute address. Identical for Blackhole and
+# Wormhole. Source citations:
+#   tt-metal/.../umd/device/api/umd/device/arch/blackhole_implementation.hpp:217
+#   tt-metal/.../umd/device/api/umd/device/arch/wormhole_implementation.hpp:269
+RISCV_SOFT_RESET_ADDR: int = 0xFFB121B0
+
+# Bit layout matches tt::umd::TensixSoftResetOptions. We treat a Tensix as
+# "in reset" (idle, safe to sample perf counters) iff ALL 5 RISC-V cores --
+# BRISC + NCRISC + TRISC0/1/2 -- are asserted in reset.
+#   BRISC  = 1 << 11  = 0x00000800
+#   TRISC0 = 1 << 12  = 0x00001000
+#   TRISC1 = 1 << 13  = 0x00002000
+#   TRISC2 = 1 << 14  = 0x00004000
+#   NCRISC = 1 << 18  = 0x00040000
+# Source: tt-metal/.../umd/device/api/umd/device/types/tensix_soft_reset_options.hpp
+ALL_RISCS_IN_RESET_MASK: int = (1 << 11) | (1 << 12) | (1 << 13) | (1 << 14) | (1 << 18)
+# Sentinel for "NOC read returned garbage / core unreachable at this coordinate".
+# Real soft-reset reads have specific reserved bits clear; 0xffffffff means the
+# bus came back with no responder.
+NOC_UNREACHABLE_SENTINEL: int = 0xFFFFFFFF
+
 # Grid dimensions (cols x rows) per architecture. Raw SOC grid including
 # non-Tensix rows/cols (ARC, DRAM, ETH, routers).
 GRID_SIZES: dict[str, tuple[int, int]] = {

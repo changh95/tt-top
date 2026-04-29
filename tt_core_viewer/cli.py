@@ -37,15 +37,22 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tt-core-viewer",
         description=(
-            "Live per-core Tensix utilization viewer for Tenstorrent devices. "
-            "Supports full (non-invasive), profiler (ttnn), and live (invasive) modes."
+            "Per-core Tensix utilization viewer for Tenstorrent devices. "
+            "Three modes: live (non-invasive live telemetry), profiler (ttnn "
+            "post-run data), full (invasive per-core FPU/SFPU sampling)."
         ),
     )
     parser.add_argument(
         "--mode",
         choices=VALID_MODES,
         required=True,
-        help=f"Telemetry mode (required). One of: {', '.join(VALID_MODES)}.",
+        help=(
+            "Telemetry mode (required). "
+            "'live' = non-invasive real-time board telemetry, safe. "
+            "'profiler' = post-run ttnn perf data. "
+            "'full' = invasive per-core FPU/SFPU counter sampling "
+            "(can perturb workloads; opt-in)."
+        ),
     )
     parser.add_argument(
         "--arch",

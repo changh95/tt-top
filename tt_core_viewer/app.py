@@ -23,16 +23,35 @@ logger = get_logger()
 
 
 def _build_telemetry(mode: Mode) -> Any:
-    """Construct the right telemetry source for a mode. Raises on import failure."""
-    if mode == Mode.FULL:
+    """Construct the right telemetry source for a mode. Raises on import failure.
+
+    CLI/user framing (what ``--mode`` means to the user):
+      * ``--mode live`` -- live telemetry; non-invasive, real-time board-level
+        reads (ARC/SMBus). Safe to leave running.
+      * ``--mode full`` -- full detail; invasive per-core FPU/SFPU counter
+        sampling over the NOC. Can perturb or hang cards; opt-in.
+      * ``--mode profiler`` -- post-run ttnn profiler data.
+
+    LEGACY INTERNAL NAMING (not yet renamed):
+      * ``FullTelemetrySource`` (in ``telemetry/full.py``) is the SAFE source
+        behind ``--mode live``.
+      * ``LiveTelemetrySource`` (in ``telemetry/live.py``) is the INVASIVE
+        source behind ``--mode full``.
+    The class/file names will be renamed in a follow-up to match the CLI
+    flags. Until then, this function is the single source of truth for the
+    mapping and the comments here explain the swap.
+    """
+    if mode == Mode.LIVE:
+        # "live mode" in the CLI = non-invasive board telemetry.
         from tt_core_viewer.telemetry.full import FullTelemetrySource
         return FullTelemetrySource()
+    if mode == Mode.FULL:
+        # "full mode" in the CLI = invasive per-core sampling.
+        from tt_core_viewer.telemetry.live import LiveTelemetrySource
+        return LiveTelemetrySource()
     if mode == Mode.PROFILER:
         from tt_core_viewer.telemetry.profiler import ProfilerTelemetrySource
         return ProfilerTelemetrySource()
-    if mode == Mode.LIVE:
-        from tt_core_viewer.telemetry.live import LiveTelemetrySource
-        return LiveTelemetrySource()
     raise ValueError(f"Unknown mode: {mode}")
 
 
@@ -142,8 +161,9 @@ def run_app(config: Config) -> int:
         print(f"Error: {e}", file=sys.stderr)
         return 2
 
-    # Live mode: validate arch guard + feasibility warning.
-    if config.mode == Mode.LIVE:
+    # Full mode (invasive per-core sampling): validate arch guard + feasibility.
+    # See `_build_telemetry` for the CLI <-> internal naming swap.
+    if config.mode == Mode.FULL:
         from tt_core_viewer.detect import validate_arch_guard
         try:
             validate_arch_guard(chipset.arch)

@@ -69,9 +69,9 @@ tt-core-viewer --arch blackhole --refresh-rate 1.0 --mode full
 All three modes:
 
 ```bash
-tt-core-viewer --arch blackhole --refresh-rate 0.5 --mode full
-tt-core-viewer --arch blackhole --refresh-rate 1.0 --mode profiler
-tt-core-viewer --arch blackhole --refresh-rate 0.5 --mode live
+tt-core-viewer --arch blackhole --refresh-rate 0.5 --mode live      # non-invasive real-time telemetry (default daily-use)
+tt-core-viewer --arch blackhole --refresh-rate 1.0 --mode profiler  # ttnn post-run per-core data
+tt-core-viewer --arch blackhole --refresh-rate 0.5 --mode full      # invasive per-core FPU/SFPU sampling (opt-in)
 ```
 
 ## CLI reference
@@ -108,23 +108,27 @@ specific shortfall; resize and the grid auto-renders.
 
 ## Telemetry modes
 
-- **`full`** — non-invasive `pyluwen.PciChip.get_telemetry()`. Per-cell color
-  is synthesized from `input_power / CHIP_POWER_BUDGET_W` (300 W Blackhole,
-  160 W Wormhole per chip). All active Tensix cells on a chip share the
-  chip-level value. Best for thermal / power monitoring.
+- **`live`** — non-invasive real-time telemetry. Reads
+  `pyluwen.PciChip.get_telemetry()` (board-level: CLK, TEMP, PWR, DRAM, IO).
+  Per-cell color is synthesized from `input_power / CHIP_POWER_BUDGET_W`
+  (300 W Blackhole, 160 W Wormhole per chip), so all active Tensix cells on
+  a chip share the chip-level value. Safe to leave running; this is the
+  daily-use mode.
 
 - **`profiler`** — lazy `import ttnn`, reads
-  `ttnn.get_latest_programs_perf_data()`. Non-invasive but post-run.
+  `ttnn.get_latest_programs_perf_data()`. Non-invasive but post-run (shows
+  the most recently completed program).
 
-- **`live`** — samples hardware FPU / SFPU perf counters via `noc_read32` /
-  `noc_write32`. Strict safety policy refuses to write registers to cores
-  that can't be proved idle. On pyluwen-only hosts that means all Tensix
-  cells render as `??` until pyluwen-native reset-state reads are wired
-  (see [TODO.md §1](TODO.md)).
+- **`full`** — invasive per-core sampling. Writes to `PERF_CNT_FPU1/FPU2`
+  registers via `noc_write32` and reads the counters. Gives real per-core
+  FPU/SFPU utilization but can perturb running kernels; strict safety
+  policy refuses to sample cores that can't be proved idle. On pyluwen-only
+  hosts (firmware ≥ 19.6) this currently shows `??` until a pyluwen-native
+  reset-state read path is wired safely (see [TODO.md §1](TODO.md)).
 
 ## Troubleshooting
 
-**All Tensix cells show `??` in live mode.** Expected on pyluwen-only hosts —
+**All Tensix cells show `??` in full mode.** Expected on pyluwen-only hosts —
 strict safety policy refuses to sample without a reset-state check. Tracked
 as [TODO §1](TODO.md).
 

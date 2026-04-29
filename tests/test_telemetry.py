@@ -123,7 +123,7 @@ def test_live_samples_idle_cores(fake_chipset_single):
     from tt_core_viewer.telemetry.live import LiveTelemetrySource
 
     chip = fake_chipset_single.chips[0]
-    chip.tt_device.get_risc_reset_state = MagicMock(return_value=0x1F)
+    chip.tt_device.get_risc_reset_state = MagicMock(return_value=0x47800)  # all RISCs in reset
     chip.tt_device.noc_read32 = MagicMock(side_effect=lambda cx, cy, addr: 200 if (addr & 0xFF) == 0x20 else 100)
 
     src = LiveTelemetrySource(sample_interval_us=0)
@@ -156,7 +156,7 @@ def test_live_busy_skipped_recovers_when_core_becomes_idle(fake_chipset_single):
     assert len(busy) > 0, "tick 1 should have flipped active cells to BUSY_SKIPPED"
 
     # Tick 2: core is now in reset -> expect BUSY_SKIPPED cells to recover to ACTIVE.
-    chip.tt_device.get_risc_reset_state = MagicMock(return_value=0x1F)
+    chip.tt_device.get_risc_reset_state = MagicMock(return_value=0x47800)  # all RISCs in reset
     out = src.sample(fake_chipset_single)
     recovered = [c for row in chip.grid.cells for c in row if c.status == CellStatus.ACTIVE and c.metric is not None]
     assert len(recovered) > 0, "tick 2 should have restored BUSY_SKIPPED cells to ACTIVE with metrics"
@@ -250,7 +250,7 @@ def test_live_sample_multi_chip(mock_tt_umd_dual_p300):
                     status=CellStatus.ACTIVE,
                 )
         tt_device = MagicMock()
-        tt_device.get_risc_reset_state = MagicMock(return_value=0x1F)
+        tt_device.get_risc_reset_state = MagicMock(return_value=0x47800)  # all RISCs in reset
         tt_device.noc_write32 = MagicMock()
         tt_device.noc_read32 = MagicMock(return_value=50)
         chips.append(
@@ -276,12 +276,22 @@ def test_live_sample_multi_chip(mock_tt_umd_dual_p300):
 
 
 def test_live_core_is_in_reset_helper():
-    """Internal helper must translate several shapes of reset-state into bool."""
+    """Internal helper must decode the soft-reset register correctly.
+
+    The relevant bits are BRISC|TRISC0|TRISC1|TRISC2|NCRISC = 0x47800; all
+    five must be set to consider the Tensix idle. 0xffffffff (NOC-bus garbage
+    when the core is unreachable) must NOT count as in-reset.
+    """
     from tt_core_viewer.telemetry.live import _core_is_in_reset
 
-    assert _core_is_in_reset(0x1F) is True
-    assert _core_is_in_reset(0) is False
+    assert _core_is_in_reset(0x47800) is True            # all RISCs in reset
+    assert _core_is_in_reset(0x47800 | 0x80000000) is True  # also includes STAGGERED bit
+    assert _core_is_in_reset(0) is False                  # nothing in reset
+    assert _core_is_in_reset(0x47000) is False            # NCRISC bit clear -> not idle
+    assert _core_is_in_reset(0xFFFFFFFF) is False         # unreachable sentinel
     assert _core_is_in_reset(True) is True
+    assert _core_is_in_reset(False) is False
+    assert _core_is_in_reset(None) is False
     assert _core_is_in_reset(False) is False
     assert _core_is_in_reset(None) is False
 
